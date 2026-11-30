@@ -169,8 +169,10 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({ dailyRecords, monthlyT
             const isSel = selectedKey === m.key;
             const sav = (m.taxiEstProj - m.uberProj);
             // topo mais alto entre a projeção do táxi estimado e o táxi real, para posicionar o rótulo do saving
-            // sobe o rótulo do saving quando há barra de táxi real com rótulo próprio, para não sobrepor
-            const lift = m.kind === 'uber' && m.realValue != null && y(m.realValue) <= y(m.taxiEstProj) ? 14 : 0;
+            // sobe o rótulo do saving quando há barra de táxi real ou barra Uber próxima, para não sobrepor
+            const needRealLift = m.kind === 'uber' && m.realValue != null && y(m.realValue) <= y(m.taxiEstProj);
+            const needUberLift = m.kind === 'uber' && (y(m.uber) - y(m.taxiEstProj)) < 18;
+            const lift = needRealLift || needUberLift ? 14 : 0;
             const topY = Math.min(y(m.taxiEstProj), m.realValue != null ? y(m.realValue) : Infinity);
             return (
               <g key={m.key} className="cursor-pointer" onClick={() => onSelect(selectedKey === m.key ? '' : m.key)}>
@@ -192,6 +194,7 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({ dailyRecords, monthlyT
                   {m.partial && <rect x={cx + 11} y={y(m.uberProj)} width="18" height={y(0) - y(m.uberProj)} rx="3" fill="none" stroke="#94a3b8" strokeDasharray="4 3" />}
                   <rect x={cx - 9} y={y(m.taxiEst)} width="18" height={y(0) - y(m.taxiEst)} rx="3" fill="#cbd5e1" />
                   <rect x={cx + 11} y={y(m.uber)} width="18" height={y(0) - y(m.uber)} rx="3" fill="#0f172a" />
+                  <text x={cx + 20} y={y(m.uber) - 5} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0f172a">{mil(m.uber)}</text>
                   <text x={cx} y={topY - 18 - lift} textAnchor="middle" fontSize="10" fontWeight="700" fill="#047857">{m.partial ? 'Saving proj.' : 'Saving'}</text>
                   <text x={cx} y={topY - 6 - lift} textAnchor="middle" fontSize="10" fontWeight="700" fill="#047857">{brl(sav).replace(',00', '')}</text>
                 </>)}
@@ -205,17 +208,28 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({ dailyRecords, monthlyT
         </svg>
       </div>
       {active && (
-        <div className="mt-3 p-4 bg-slate-50 border border-slate-200 rounded-lg text-xs grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="mt-3 p-4 bg-slate-50 border border-slate-200 rounded-lg text-xs grid grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
           <div className="col-span-2 lg:col-span-4 font-bold text-slate-800 pb-2 border-b border-slate-200">
             Detalhamento de {active.label}/{active.key.slice(0, 4)}
             {active.kind === 'uber' && active.partial ? ` · parcial (${active.days} dias apurados)` : ''}
             {active.kind === 'pendente' ? ' · aguardando preenchimento na planilha' : ''}
           </div>
           {active.kind === 'uber' ? (<>
-            <div><span className="text-slate-500 block mb-0.5">Táxi estimado</span><span className="text-base font-bold font-mono text-slate-400 line-through">{brl(active.taxiEst)}</span></div>
-            <div><span className="text-slate-500 block mb-0.5">Uber realizado</span><span className="text-base font-bold font-mono text-slate-900">{brl(active.uber)}</span></div>
-            <div><span className="text-slate-500 block mb-0.5">Saving</span><span className="text-base font-bold font-mono text-emerald-700">{brl(active.taxiEst - active.uber)}</span></div>
-            <div><span className="text-slate-500 block mb-0.5">{active.partial ? 'Projeção do mês' : 'Meta mensal'}</span><span className="text-base font-bold font-mono text-blue-700">{active.partial ? `${brl(active.taxiEstProj - active.uberProj)} (${Math.round(((active.taxiEstProj - active.uberProj) / monthlyTarget) * 100)}% da meta)` : `${brl(monthlyTarget)} · ${Math.round(((active.taxiEst - active.uber) / monthlyTarget) * 100)}% atingido`}</span></div>
+            <div className="bg-white border border-slate-300 border-l-4 border-l-slate-900 rounded-md px-3.5 py-2.5 shadow-2xs flex flex-col justify-center">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-700 flex items-center gap-1.5 mb-0.5">
+                <span className="w-2 h-2 rounded-xs bg-slate-900 inline-block shrink-0" />
+                Desembolso real no mês (Uber)
+              </span>
+              <span className="text-lg font-extrabold font-mono tabular-nums text-slate-950">
+                {brl(active.uber)}
+              </span>
+              <span className="text-[11px] text-slate-500 mt-0.5">
+                {active.trips} viagens · {brl(active.trips > 0 ? active.uber / active.trips : 0)}/viagem
+              </span>
+            </div>
+            <div className="flex flex-col justify-center py-1"><span className="text-slate-500 block mb-0.5">Táxi estimado</span><span className="text-base font-bold font-mono tabular-nums text-slate-400 line-through">{brl(active.taxiEst)}</span></div>
+            <div className="flex flex-col justify-center py-1"><span className="text-slate-500 block mb-0.5">Saving</span><span className="text-base font-bold font-mono tabular-nums text-emerald-700">{brl(active.taxiEst - active.uber)}</span></div>
+            <div className="flex flex-col justify-center py-1"><span className="text-slate-500 block mb-0.5">{active.partial ? 'Projeção do mês' : 'Meta mensal'}</span><span className="text-base font-bold font-mono tabular-nums text-blue-700">{active.partial ? `${brl(active.taxiEstProj - active.uberProj)} (${Math.round(((active.taxiEstProj - active.uberProj) / monthlyTarget) * 100)}% da meta)` : `${brl(monthlyTarget)} · ${Math.round(((active.taxiEst - active.uber) / monthlyTarget) * 100)}% atingido`}</span></div>
             {active.realValue != null && (
               <div className="col-span-2 lg:col-span-4 pt-2 border-t border-slate-200">
                 <span className="text-slate-500 block mb-0.5">Táxi real pago no mês (histórico Moove, referência)</span>
@@ -225,9 +239,15 @@ export const MonthlyView: React.FC<MonthlyViewProps> = ({ dailyRecords, monthlyT
               </div>
             )}
           </>) : active.kind === 'real' ? (<>
-            <div><span className="text-slate-500 block mb-0.5">Táxi real pago</span><span className="text-base font-bold font-mono text-slate-900">{brl(active.realValue || 0)}</span></div>
-            <div><span className="text-slate-500 block mb-0.5">Quantidade</span><span className="text-base font-bold font-mono text-slate-900">{active.realQty ?? '—'}</span></div>
-            <div><span className="text-slate-500 block mb-0.5">Custo médio</span><span className="text-base font-bold font-mono text-slate-900">{active.realQty ? brl((active.realValue || 0) / active.realQty) : '—'}</span></div>
+            <div className="bg-white border border-slate-300 border-l-4 border-l-slate-700 rounded-md px-3.5 py-2.5 shadow-2xs flex flex-col justify-center">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-slate-700 flex items-center gap-1.5 mb-0.5">
+                <span className="w-2 h-2 rounded-xs inline-block shrink-0" style={{ background: '#64748b' }} />
+                Desembolso real no mês (Táxi)
+              </span>
+              <span className="text-lg font-extrabold font-mono tabular-nums text-slate-950">{brl(active.realValue || 0)}</span>
+            </div>
+            <div className="flex flex-col justify-center py-1"><span className="text-slate-500 block mb-0.5">Quantidade</span><span className="text-base font-bold font-mono tabular-nums text-slate-900">{active.realQty ?? '—'}</span></div>
+            <div className="flex flex-col justify-center py-1"><span className="text-slate-500 block mb-0.5">Custo médio</span><span className="text-base font-bold font-mono tabular-nums text-slate-900">{active.realQty ? brl((active.realValue || 0) / active.realQty) : '—'}</span></div>
           </>) : null}
         </div>
       )}

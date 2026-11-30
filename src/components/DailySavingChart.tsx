@@ -243,7 +243,7 @@ export const DailySavingChart: React.FC<DailySavingChartProps> = ({
         </div>
 
         {/* Quick Summary Strip */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 my-2 text-xs border-b border-slate-100">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 my-2 text-xs border-b border-slate-100 items-center">
           <div>
             <span className="text-slate-500 block mb-0.5">Total de Atendimentos</span>
             <span className="text-base font-bold font-mono tabular-nums text-slate-900">
@@ -269,9 +269,12 @@ export const DailySavingChart: React.FC<DailySavingChartProps> = ({
               {noData ? dash : formatBRL(totalTaxi)}
             </span>
           </div>
-          <div>
-            <span className="text-slate-500 block mb-0.5">Desembolso Real Uber</span>
-            <span className="text-base font-bold font-mono tabular-nums text-emerald-700 block">
+          <div className="bg-slate-50 border border-slate-200 border-l-4 border-l-slate-900 rounded-md px-3 py-2">
+            <span className="text-[11px] font-bold uppercase tracking-wide text-slate-700 flex items-center gap-1.5 mb-0.5">
+              <span className="w-2 h-2 rounded-xs bg-slate-900 inline-block shrink-0" />
+              {monthFilter ? `Desembolso real (${monthFilterLabel})` : 'Desembolso Real Uber'}
+            </span>
+            <span className="text-lg font-extrabold font-mono tabular-nums text-slate-950 block">
               {noData ? dash : formatBRL(totalUber)}
             </span>
             {!noData && !isClosedMonth && (
